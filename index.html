@@ -1,0 +1,1497 @@
+
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniControl GERY</title>
+
+    <!-- CSS -->
+  </head>
+  <body>
+    <!-- LOGIN -->
+    <div id="login" class="login-box">
+      <h1>UniControl GERY</h1>
+      <h2>Iniciar sesión</h2>
+
+      <input type="text" id="usuario" placeholder="Usuario" />
+      <input type="password" id="password" placeholder="Contraseña" />
+
+      <button onclick="iniciarSesion()">Entrar</button>
+      <p id="error-login" class="error"></p>
+    </div>
+
+    <!-- MENÚ PRINCIPAL -->
+    <section id="menu" class="hidden menu-academico">
+  <h1>Menú Académico</h1>
+
+  <div class="menu-grid">
+    <button onclick="guardarCambios()" class="btn-guardar">
+  💾 Guardar Cambios
+</button>
+    <button onclick="mostrarPensum('Todas')">📘 Ver pensum</button>
+    <button onclick="resumenAcademico()">📊 Resumen académico</button>
+    <button onclick="mostrarPensum('Cursada')">✅ Materias cursadas</button>
+    <button onclick="mostrarPensum('En progreso')">⏳ En progreso</button>
+    <button onclick="mostrarPensum('No cursada')">❌ Materias pendientes</button>
+    <button onclick="mostrarCreditosRestantes()">🎓 Créditos restantes</button>
+    <button onclick="cerrarSesion()" class="btn-salir">🚪 Salir</button>
+  </div>
+</section>
+
+    <!-- PENSUM -->
+    <section id="pensum" class="hidden">
+      <h2>UniControl GR</h2>
+      <div class="resumen">
+        <p>
+          <strong>Avance de la carrera:</strong> <span id="porcentaje">0%</span>
+        </p>
+        <div class="barra">
+          <div class="barra-progreso" id="barraProgreso"></div>
+        </div>
+      </div>
+      <div class="cuatrimestre-badge" id="cuatrimestreActual">
+    📍 Estás en el cuatrimestre 6
+  </div>
+</div>
+<div class="cuatrimestre-info" id="cuatrimestreExtra"></div>
+      <div class="filtros">
+        <button
+          class="filtro-btn activo"
+          onclick="filtrarPensum('Todas', this)"
+        >
+          Todas
+        </button>
+        <button
+          class="filtro-btn cursada"
+          onclick="filtrarPensum('Cursada', this)"
+        >
+          Cursadas
+        </button>
+        <button
+          class="filtro-btn en-progreso"
+          onclick="filtrarPensum('En progreso', this)"
+        >
+          En progreso
+        </button>
+        <button
+          class="filtro-btn no-cursada"
+          onclick="filtrarPensum('No cursada', this)"
+        >
+          No cursadas
+        </button>
+      </div>
+      <h3 id="cuatrimestreActual"></h3>
+      <div class="dashboard">
+        <div class="card verde">
+          <h3>Cursadas</h3>
+          <span id="totalCursadas">0</span>
+        </div>
+
+        <div class="card amarillo">
+          <h3>En progreso</h3>
+          <span id="totalProgreso">0</span>
+        </div>
+
+        <div class="card rojo">
+          <h3>Pendientes</h3>
+          <span id="totalPendientes">0</span>
+        </div>
+
+        <div class="card azul">
+  <h3>Créditos aprobados</h3>
+  <span id="creditosAprobados">0</span>
+</div>
+      </div>
+      <!-- CONTROLES SUPERIORES -->
+<div class="top-controls"> <input type="text" id="busqueda" placeholder="Buscar materia o código..." onkeyup="buscarMateria()" />
+
+  <!-- BOTONES -->
+  <div class="botones-linea">
+    <button onclick="ordenarPorNombre()">🔤Ordenar A–Z</button>
+    <button onclick="ordenarPorCreditos()">⬆️Ordenar por créditos</button>
+    <button onclick="abrirRecomendadas()">📌 Recomendadas</button>
+
+
+    <button onclick="resumenAcademico()">📊 Resumen</button>
+    <button onclick="mostrarCreditosRestantes()">🎓 Créditos</button>
+    <button onclick="toggleModoOscuro()">🌙 Modo oscuro</button>
+  </div>
+
+</div>
+</div>
+      <div id="tablaPensum"></div>
+
+      <button onclick="volverMenu()">Volver al menú</button>
+    </section>
+
+    <div id="modalRecomendadas" class="modal hidden">
+  <div class="modal-contenido">
+    <h2>📌 Materias recomendadas</h2>
+    <ul id="listaRecomendadas"></ul>
+    <button class="cerrar" onclick="cerrarRecomendadas()">Cerrar</button>
+  </div>
+</div>
+<style>body {
+  background: rgb(15, 1, 161) !important;
+}
+/* ===== RESET GENERAL ===== */
+* {
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #f2f4f8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+/* ===== UTILIDADES ===== */
+.hidden {
+  display: none !important;
+}
+
+h1, h2 {
+  margin: 10px 0;
+  color: #2c3e50;
+}
+
+button {
+  border: none;
+  border-radius: 6px;
+  padding: 10px 15px;
+  cursor: pointer;
+  background: #2d89ef;
+  color: #fff;
+  font-weight: bold;
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+/* ===== LOGIN ===== */
+.login-box {
+  background: #ffffff;
+  padding: 25px;
+  width: 320px;
+  border-radius: 10px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+.login-box input {
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+.error {
+  color: #c62828;
+  margin-top: 8px;
+}
+
+/* ===== CONTENEDORES ===== */
+section {
+  background: #ffffff;
+  width: 100%;
+  max-width: 1400px;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+#pensum {
+  display: flex;
+  justify-content: center;
+}
+
+/* ===== TABLA PENSUM ===== */
+.tabla-moderna {
+  width: 95%;
+  margin: 30px auto;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+
+/* Título tabla */
+.tabla-moderna::before {
+  content: "PENSUM ACADÉMICO";
+  display: block;
+  padding: 16px 24px;
+  background: #1f4fd8;
+  color: #ffffff;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+/* Encabezado */
+.fila-encabezado {
+  display: grid;
+  grid-template-columns: 140px 1fr 90px 100px 180px;
+  padding: 10px 24px;
+  background: #f2f4f8;
+  border-bottom: 2px solid #e0e0e0;
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
+  color: #333;
+}
+
+/* Filas */
+.fila-materia {
+  display: grid;
+  grid-template-columns: 140px 1fr 90px 180px;
+  padding: 10px 24px;
+  border-bottom: 1px solid #eeeeee;
+  font-size: 13px;
+  align-items: center;
+}
+
+.fila-materia:hover {
+  background: #f6f8ff;
+}
+
+/* Columnas */
+.codigo {
+  font-size: 12px;
+  color: #555;
+}
+
+.nombre {
+  font-weight: 600;
+  color: #1f4fd8;
+  line-height: 1.3;
+}
+
+.creditos {
+  text-align: center;
+  font-size: 12px;
+}
+
+/* ===== ESTADO (SELECT) ===== */
+.estado {
+  text-align: center;
+}
+
+.estado select {
+  width: 140px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: none;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Colores del select */
+.estado select[value="Cursada"] {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.estado select[value="En progreso"] {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.estado select[value="No cursada"] {
+  background: #fdecea;
+  color: #c62828;
+}
+#pensum {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#pensum h2 {
+  margin-bottom: 15px;
+}
+
+#pensum button {
+  margin: 25px 0 10px;
+}
+.col.estado {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: white;
+}
+
+/* COLORES */
+.badge.cursada {
+  background-color: #28a745;
+}
+
+.badge.en-progreso {
+  background-color: #ffc107;
+  color: #000;
+}
+
+.badge.no-cursada {
+  background-color: #dc3545;
+}
+.resumen {
+  width: 95%;
+  max-width: 1400px;
+  margin: 10px auto 20px;
+  text-align: left;
+}
+
+.barra {
+  width: 100%;
+  height: 14px;
+  background: #e0e0e0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.barra-progreso {
+  height: 100%;
+  width: 0%;
+  background: #1f4fd8;
+  transition: width 0.4s ease;
+}
+.filtros {
+  width: 95%;
+  max-width: 1400px;
+  margin: 10px auto 20px;
+  display: flex;
+  gap: 10px;
+}
+
+.filtros button {
+  background: #f2f4f8;
+  color: #333;
+  border: 1px solid #ddd;
+}
+
+.filtros button:hover {
+  background: #1f4fd8;
+  color: #fff;
+}
+.filtro-btn {
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: all 0.2s ease;
+}
+
+/* Activo */
+.filtro-btn.activo {
+  opacity: 1;
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
+}
+
+/* Colores */
+.filtro-btn.cursada {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.filtro-btn.en-progreso {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.filtro-btn.no-cursada {
+  background: #fdecea;
+  color: #c62828;
+}
+
+.filtro-btn:not(.cursada):not(.en-progreso):not(.no-cursada) {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+.estado-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.estado-select.cursada {
+  background: #2ecc71;
+  color: rgb(10, 9, 9);
+}
+
+.estado-select.en-progreso {
+  background: #f1c40f;
+  color: black;
+}
+
+.estado-select.no-cursada {
+  background: #e74c3c;
+  color: rgb(9, 8, 8);
+}
+/* =====================
+   ESTILO UNIVERSITARIO
+===================== */
+
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #f1f5f9;
+  margin: 0;
+  color: #1f2933;
+}
+
+h1, h2 {
+  color: #1e3a8a;
+}
+
+section {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+
+/* TABLA */
+.tabla-moderna {
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(0,0,0,.08);
+}
+
+/* ENCABEZADO */
+.fila-encabezado {
+  display: grid;
+  grid-template-columns: 1fr 4fr 1fr 2fr;
+  background: #1e3a8a;
+  color: white;
+  font-weight: bold;
+  padding: 12px;
+}
+
+/* FILAS */
+.fila-materia {
+  display: grid;
+  grid-template-columns: 1fr 4fr 1fr 2fr;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  align-items: center;
+}
+
+.fila-materia:hover {
+  background: #f8fafc;
+}
+
+/* SELECT ESTADO */
+.estado-select {
+  width: 100%;
+  padding: 6px;
+  border-radius: 6px;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.estado-select.cursada {
+  background: #16a34a;
+  color: white;
+}
+
+.estado-select.en-progreso {
+  background: #facc15;
+  color: #1f2933;
+}
+
+.estado-select.no-cursada {
+  background: #dc2626;
+  color: white;
+}
+
+.estado-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* BOTONES */
+button {
+  background: #1e3a8a;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover {
+  background: #163174;
+}
+/* DASHBOARD */
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 1px;
+}
+
+.card {
+  padding: 15px;
+  border-radius: 10px;
+  color: rgb(238, 229, 229);
+  text-align: center;
+  font-weight: bold;
+}
+
+.card span {
+  font-size: 26px;
+  display: block;
+  margin-top: 5px;
+}
+
+/* Colores */
+.verde { background: #16a34a; }
+.amarillo { background: #e7c849; color: #ffffff; }
+.rojo { background: #dc2626; }
+.azul { background: #1e3a8a; }
+
+/* Barra de progreso */
+.barra-contenedor {
+  background: #e5e7eb;
+  height: 18px;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+#barraProgreso {
+  height: 100%;
+  background: linear-gradient(90deg, #16a34a, #22c55e);
+  width: 0%;
+  transition: width 0.5s;
+}
+.estado-select {
+  transition: all 0.2s ease;
+}
+.buscador {
+  flex: 1;
+  min-width: 260px;
+
+}
+
+.buscador input {
+  padding: 8px 12px;
+  width: 260px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+.menu-academico {
+  text-align: center;
+  margin-top: 40px;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin-top: 30px;
+}
+
+.menu-grid button {
+  background: #1e3a8a;
+  color: white;
+  padding: 18px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.menu-grid button:hover {
+  background: #2563eb;
+  transform: translateY(-4px);
+}
+top-controls {
+  max-width: 1100px;
+  margin: 20px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.top-controls input {
+  flex: 1;
+  max-width: 350px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
+}
+
+.ordenar {
+  display: flex;
+  gap: 10px;
+}
+
+.ordenar button {
+  background:#1e40af
+}
+
+.ordenar button:hover {
+  background: #1e293b;
+}
+.menu-opciones {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.menu-opciones button {
+  background: #1e40af;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.menu-opciones button:hover {
+  background: #1d4ed8;
+}
+.btn-recomendadas {
+  background: #16a34a;
+}
+
+.btn-recomendadas:hover {
+  background: #22c55e;
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+.modal-contenido {
+  background: white;
+  padding: 25px;
+  width: 90%;
+  max-width: 520px;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.modal-contenido ul {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+}
+
+.modal-contenido li {
+  background: #f4f6ff;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.cerrar {
+  background: #dc2626;
+}
+.top-controls {
+  max-width: 1100px;
+  margin: 20px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+/* Lado izquierdo */
+.ordenar {
+  display: flex;
+  gap: 10px;
+}
+
+/* Lado derecho */
+.acciones {
+  display: flex;
+  gap: 10px;
+}
+
+/* Botones secundarios */
+.acciones button {
+  background:#1e40af
+}
+
+.acciones button:hover {
+  background: #1e293b;
+}
+body.dark {
+  background: #0f172a;
+  color: #e5e7eb;
+}
+
+body.dark section {
+  background: #020617;
+}
+
+body.dark .tabla-moderna {
+  background: #020617;
+}
+
+body.dark .fila-materia:hover {
+  background: #020617;
+}
+/* CONTENEDOR GENERAL */
+.top-controls {
+  max-width: 1100px;
+  margin: 30px auto 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+/* BUSCADOR CENTRADO */
+.buscador-input {
+  width: 280px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* FILA DE BOTONES */
+.botones-linea {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* BOTONES UNIFICADOS */
+.botones-linea button {
+  background: #1e40af;
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.botones-linea button:hover {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+}
+#pensum h2 {
+  font-size: 42px;
+  font-weight: 800;
+}
+#pensum h2 {
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #1e3a8a;
+  margin-bottom: 25px;
+}
+#pensum h2 {
+  font-size: 52px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #1e40af;
+  margin-bottom: 10px;
+}
+
+#pensum h2::after {
+  content: "";
+  display: block;
+  width: 120px;
+  height: 4px;
+  background: #1e40af;
+  margin: 12px auto 0;
+  border-radius: 4px;
+}
+.card-progreso {
+  max-width: 900px;
+  margin: 30px auto;
+  padding: 25px 30px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+}
+.btn-salir {
+  background: #e74c3c;
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.btn-salir:hover {
+  background: #c0392b;
+  transform: scale(1.05);
+}
+.progreso-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.barra {
+  height: 14px;
+  background: #e5e5e5;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#barraProgreso {
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #16a34a);
+  border-radius: 10px;
+  transition: width 0.4s ease;
+}
+
+.cuatrimestre-badge {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e3a8a;
+  background: #eef2ff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  display: inline-block;
+  margin-left: auto;
+  margin-right: auto;
+}
+/* =========================
+   RESPONSIVE PARA TELEFONO
+========================= */
+
+@media (max-width: 768px) {
+
+  body {
+    padding: 10px;
+  }
+
+  section {
+    padding: 15px;
+  }
+
+  /* LOGIN */
+  .login-box {
+    width: 100%;
+    max-width: 95%;
+  }
+
+  /* DASHBOARD EN COLUMNAS */
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  /* TABLA EN FORMATO VERTICAL */
+  .fila-encabezado {
+    display: none;
+  }
+
+  .fila-materia {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+  }
+
+  .fila-materia div {
+    text-align: left;
+  }
+
+  .codigo {
+    font-weight: bold;
+  }
+
+  .creditos {
+    text-align: left;
+  }
+
+  /* BOTONES MÁS PEQUEÑOS */
+  button {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+
+  /* MENÚ PRINCIPAL */
+  .menu-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* TOP CONTROLS */
+  .top-controls {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .botones-linea {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .botones-linea button {
+    width: 100%;
+  }
+
+  /* BUSCADOR */
+  .buscador-input,
+  #busqueda {
+    width: 100%;
+  }
+
+  /* TÍTULO MÁS PEQUEÑO */
+  #pensum h2 {
+    font-size: 28px;
+  }
+  /* 📱 MODO CELULAR */
+@media (max-width: 600px) {
+
+  body {
+    padding: 10px;
+  }
+
+  .contenedor {
+    width: 100%;
+    border-radius: 15px;
+    padding: 15px;
+  }
+
+  h1 {
+    font-size: 26px;
+    text-align: center;
+  }
+
+  /* BOTONES (filtros) */
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .filtros button {
+    flex: 1 1 45%;
+    font-size: 14px;
+  }
+
+  /* TARJETAS */
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .card {
+    width: 100%;
+    font-size: 18px;
+    padding: 20px;
+  }
+
+  /* TEXTO */
+  .card h2 {
+    font-size: 20px;
+  }
+
+  .card p {
+    font-size: 28px;
+  }
+
+}
+
+}
+
+</style>
+<script>alert("app.js cargado correctamente");
+
+
+/***********************
+ * CONFIGURACIÓN
+ ***********************/
+const USUARIO_VALIDO = "admin";
+const PASSWORD_VALIDO = "1234";
+
+/***********************
+ * DATOS DEL SISTEMA
+ ***********************/
+// 👉 AQUÍ tú pegarás tus materias luego
+let pensum = JSON.parse(localStorage.getItem("pensum")) || [{ codigo:"FGC-101", nombre:"ORIENTACIÓN ACADÉMICA INSTITUCIONAL", creditos:2, estado:"Cursada" },
+  { codigo:"FGC-102", nombre:"MÉTODO DEL TRABAJO ACADÉMICO", creditos:2, estado:"Cursada" },
+  { codigo:"FGC-103", nombre:"METODOLOGÍA DE LA INVESTIGACIÓN", creditos:3, estado:"No cursada" },
+  { codigo:"ADE-101", nombre:"ADMINISTRACION I", creditos:3, estado:"Cursada" },
+  { codigo:"FGC-104", nombre:"LENGUA ESPAÑOLA I", creditos:3, estado:"Cursada" },
+  { codigo:"FGC-105", nombre:"MATEMÁTICA BÁSICA I", creditos:3, estado:"No cursada" },
+  { codigo:"FGC-106", nombre:"TECNOLOGÍA DE LA INFORMACIÓN Y COMUNICACIÓN I", creditos:3, estado:"Cursada" },
+  { codigo:"CON-101", nombre:"CONTABILIDAD I", creditos:3, estado:"Cursada" },
+  { codigo:"FGC-107", nombre:"HISTORIA SOCIAL DOMINICANA", creditos:3, estado:"No cursada" },
+  { codigo:"FGC-108", nombre:"INGLÉS I", creditos:3, estado:"Cursada" },
+  { codigo:"MEC-101", nombre:"MERCADOTECNIA I", creditos:3, estado:"Cursada" },
+  { codigo:"TIC-403", nombre:"TECNOLOGÍA DE LA INFORMACIÓN Y COMUNICACIÓN II", creditos:3, estado:"Cursada" },
+  { codigo:"FGC-109", nombre:"FILOSOFÍA", creditos:2, estado:"No cursada" },
+  { codigo:"FGC-110", nombre:"DESARROLLO SOSTENIBLE Y GESTIÓN DE RIESGOS", creditos:2, estado:"Cursada" },
+  { codigo:"ECO-101", nombre:"ECONOMÍA I", creditos:3, estado:"Cursada" },
+  { codigo:"MAT-241", nombre:"ESTADÍSTICA I", creditos:3, estado:"No cursada" },
+  { codigo:"MAT-242", nombre:"ESTADÍSTICA II", creditos:3, estado:"No cursada" },
+  { codigo:"DMF-209", nombre:"FÍSICA I", creditos:4, estado:"No cursada" },
+  { codigo:"INF-111", nombre:"INGLÉS TÉCNICO I", creditos:3, estado:"Cursada" },
+  { codigo:"INF-318", nombre:"ESTRUCTURA DE DATOS", creditos:3, estado:"No cursada" },
+  { codigo:"DMF-210", nombre:"FÍSICA II", creditos:4, estado:"No cursada" },
+  { codigo:"MTI-200", nombre:"MATEMÁTICA II", creditos:4, estado:"No cursada" },
+  { codigo:"INF-221", nombre:"INTRODUCCIÓN A LA PROGRAMACIÓN", creditos:3, estado:"Cursada" },
+  { codigo:"INF-106", nombre:"MATEMÁTICA BINARIA Y CIRCUITOS LÓGICOS", creditos:3, estado:"No cursada" },
+  { codigo:"INF-222", nombre:"SISTEMA OPERATIVO I", creditos:3, estado:"Cursada" },
+  { codigo:"MTI-300", nombre:"MATEMÁTICA III", creditos:4, estado:"No cursada" },
+  { codigo:"INF-215", nombre:"INGENIERÍA ECONÓMICA", creditos:3, estado:"No cursada" },
+  { codigo:"INF-210", nombre:"ANÁLISIS DE SISTEMAS", creditos:3, estado:"Cursada" },
+  { codigo:"INF-314", nombre:"LÓGICA DIGITAL", creditos:3, estado:"No cursada" },
+  { codigo:"INF-223", nombre:"SISTEMA OPERATIVO II", creditos:3, estado:"En progreso" },
+  { codigo:"RSI-344", nombre:"PROPIEDAD INTELECTUAL", creditos:3, estado:"Cursada" },
+  { codigo:"TIC-402", nombre:"ÉTICA EN TECNOLOGÍA", creditos:3, estado:"Cursada" },
+  { codigo:"INF-208", nombre:"DISEÑO DE SISTEMAS", creditos:3, estado:"En progreso" },
+  { codigo:"INF-214", nombre:"PROGRAMACIÓN ESTRUCTURADA", creditos:3, estado:"Cursada" },
+  { codigo:"INF-320", nombre:"ELECTRÓNICA I", creditos:3, estado:"No cursada" },
+  { codigo:"ECO-405", nombre:"FORMULACIÓN DE PROYECTOS", creditos:3, estado:"Cursada" },
+  { codigo:"INF-104", nombre:"PROGRAMACIÓN I", creditos:3, estado:"No cursada" },
+  { codigo:"INF-436", nombre:"BASE DE DATOS", creditos:3, estado:"No cursada" },
+  { codigo:"INF-321", nombre:"TALLER DE ELECTRÓNICA I", creditos:3, estado:"No cursada" },
+  { codigo:"INF-417", nombre:"REDES INFORMÁTICAS I", creditos:3, estado:"No cursada" },
+  { codigo:"ECO-404", nombre:"EVALUACIÓN DE PROYECTOS", creditos:3, estado:"No cursada" },
+  { codigo:"INF-207", nombre:"PROGRAMACIÓN II", creditos:3, estado:"No cursada" },
+  { codigo:"TIC-404", nombre:"COMPUTACIÓN EN LA NUBE", creditos:3, estado:"No cursada" },
+  { codigo:"TIC-440", nombre:"SEMINARIO DE TECNOLOGÍA", creditos:3, estado:"Cursada" },
+  { codigo:"INF-418", nombre:"REDES INFORMÁTICAS II", creditos:3, estado:"No cursada" },
+  { codigo:"TIC-411", nombre:"CIENCIA DE LOS DATOS E INTELIGENCIA ORGANIZACIONAL", creditos:3, estado:"No cursada" },
+  { codigo:"INF-209", nombre:"PROGRAMACIÓN III", creditos:3, estado:"No cursada" },
+  { codigo:"TIC-408", nombre:"SEGURIDAD DE LA INFORMACIÓN", creditos:3, estado:"Cursada" },
+  { codigo:"FGC-111", nombre:"SEMINARIO DE GRADO", creditos:3, estado:"No cursada" },
+  { codigo:"TIC-406", nombre:"GERENCIA DE PROYECTOS TIC", creditos:3, estado:"No cursada" },
+  { codigo:"INF-212", nombre:"PROGRAMACIÓN IV", creditos:3, estado:"No cursada" },
+  { codigo:"TIC-409", nombre:"TALLER DE DATA CENTER Y SERVIDORES", creditos:3, estado:"No cursada" },
+  { codigo:"TIC-410", nombre:"GESTIÓN ESTRATÉGICA DE TECNOLOGÍA", creditos:3, estado:"No cursada" },
+  { codigo:"TIC-405", nombre:"VIRTUALIZACIÓN DE APLICACIONES", creditos:3, estado:"No cursada" },
+  { codigo:"TIC-550", nombre:"TRABAJO DE GRADO", creditos:6, estado:"No cursada" }];
+
+/***********************
+ * UTILIDADES
+ ***********************/
+function ocultarTodo() {
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("pensum").classList.add("hidden");
+}
+
+function mostrar(id) {
+  ocultarTodo();
+  document.getElementById(id).classList.remove("hidden");
+}
+
+/*****VOLVER AL MENU****/
+
+function volverMenu() {
+  document.getElementById("pensum").classList.add("hidden");
+  document.getElementById("menu").classList.remove("hidden");
+}
+/***********************
+ * LOGIN
+ ***********************/
+function iniciarSesion() {
+  const user = document.getElementById("usuario").value;
+  const pass = document.getElementById("password").value;
+  const error = document.getElementById("error-login");
+
+  if (user === USUARIO_VALIDO && pass === PASSWORD_VALIDO) {
+    error.textContent = "";
+    mostrar("menu");
+  } else {
+    error.textContent = "Usuario o contraseña incorrectos";
+  }
+}
+
+/***********************
+ * PENSUM
+ ***********************/
+
+function mostrarPensum(filtro = "Todas") {
+  mostrar("pensum");
+
+  const lista =
+    filtro === "Todas"
+      ? pensum
+      : pensum.filter(m => m.estado === filtro);
+
+  renderizarTabla(lista);
+  actualizarProgreso();
+    actualizarCreditosAprobados();
+    mostrarRecomendadas();
+    mostrarCuatrimestreActual();
+    
+}
+/***********************
+ * RESUMEN ACADÉMICO
+ ***********************/
+function resumenAcademico() {
+  let cursadas = pensum.filter(m => m.estado === "Cursada");
+  let progreso = pensum.filter(m => m.estado === "En progreso");
+  let pendientes = pensum.filter(m => m.estado === "No cursada");
+
+  let creditosAprobados = cursadas.reduce((s, m) => s + m.creditos, 0);
+  let creditosTotales = pensum.reduce((s, m) => s + m.creditos, 0);
+
+  let avance = creditosTotales === 0
+    ? 0
+    : Math.round((creditosAprobados / creditosTotales) * 100);
+
+  alert(
+    `Materias cursadas: ${cursadas.length}\n` +
+    `En progreso: ${progreso.length}\n` +
+    `Pendientes: ${pendientes.length}\n\n` +
+    `Créditos aprobados: ${creditosAprobados}/${creditosTotales}\n` +
+    `Avance de carrera: ${avance}%`
+  );
+}
+function cambiarEstado(codigo, nuevoEstado) {
+  const materia = pensum.find(m => m.codigo === codigo);
+  if (materia) {
+    materia.estado = nuevoEstado;
+    localStorage.setItem("pensum", JSON.stringify(pensum));
+    }
+    actualizarProgreso();
+}
+function actualizarProgreso() {
+  const cursadas = pensum.filter(m => m.estado === "Cursada");
+  const progreso = pensum.filter(m => m.estado === "En progreso");
+  const pendientes = pensum.filter(m => m.estado === "No cursada");
+
+  document.getElementById("totalCursadas").textContent = cursadas.length;
+  document.getElementById("totalProgreso").textContent = progreso.length;
+  document.getElementById("totalPendientes").textContent = pendientes.length;
+
+  const totalCreditos = pensum.reduce((s, m) => s + m.creditos, 0);
+  const creditosAprobados = cursadas.reduce((s, m) => s + m.creditos, 0);
+
+  const porcentaje = totalCreditos === 0
+    ? 0
+    : Math.round((creditosAprobados / totalCreditos) * 100);
+
+  document.getElementById("porcentaje").textContent = porcentaje + "%";
+  document.getElementById("barraProgreso").style.width = porcentaje + "%";
+}
+function filtrarPensum(estado, boton) {
+  document
+    .querySelectorAll(".filtro-btn")
+    .forEach(b => b.classList.remove("activo"));
+
+  boton.classList.add("activo");
+  mostrarPensum(estado);
+}
+function buscarMateria() {
+  const texto = document.getElementById("busqueda").value.toLowerCase();
+
+  const resultado = pensum.filter(m =>
+    m.nombre.toLowerCase().includes(texto) ||
+    m.codigo.toLowerCase().includes(texto)
+  );
+
+  renderizarTabla(resultado);
+}
+function actualizarCreditosAprobados() {
+  const aprobadas = pensum.filter(
+    m => m.estado === "Cursada"
+  );
+
+  const totalCreditos = aprobadas.reduce(
+    (total, m) => total + m.creditos,
+    0
+  );
+
+  document.getElementById("creditosAprobados").textContent = totalCreditos;
+}
+function actualizarCreditosRestantes() {
+  const totalPensum = pensum.reduce(
+    (total, m) => total + m.creditos,
+    0
+  );
+
+  const aprobadas = pensum.filter(
+    m => m.estado === "Cursada"
+  );
+
+  const creditosAprobados = aprobadas.reduce(
+    (total, m) => total + m.creditos,
+    0
+  );
+
+  const restantes = totalPensum - creditosAprobados;
+
+  document.getElementById("creditosRestantes").textContent = restantes;
+}
+function renderizarTabla(lista) {
+  const contenedor = document.getElementById("tablaPensum");
+  contenedor.innerHTML = "";
+
+  const tabla = document.createElement("div");
+  tabla.className = "tabla-moderna";
+
+  tabla.innerHTML = `
+    <div class="fila-encabezado">
+      <div>Código</div>
+      <div>Materia</div>
+      <div>Créditos</div>
+      <div>Estado</div>
+    </div>
+  `;
+
+  lista.forEach(m => {
+    const fila = document.createElement("div");
+    fila.className = "fila-materia";
+
+    fila.innerHTML = `
+      <div class="codigo">${m.codigo}</div>
+      <div class="nombre">${m.nombre}</div>
+      <div class="creditos">${m.creditos}</div>
+      <div class="estado">
+        <select
+          class="estado-select ${m.estado.replace(" ", "-").toLowerCase()}"
+          onchange="cambiarEstado('${m.codigo}', this.value)"
+          ${m.estado === "Cursada" ? "disabled" : ""}
+        >
+          <option value="No cursada" ${m.estado === "No cursada" ? "selected" : ""}>No cursada</option>
+          <option value="En progreso" ${m.estado === "En progreso" ? "selected" : ""}>En progreso</option>
+          <option value="Cursada" ${m.estado === "Cursada" ? "selected" : ""}>Cursada</option>
+        </select>
+      </div>
+    `;
+
+    tabla.appendChild(fila);
+  });
+
+  contenedor.appendChild(tabla);
+}
+function mostrarCreditosRestantes() {
+  const total = pensum.reduce((s, m) => s + m.creditos, 0);
+  const aprobados = pensum
+    .filter(m => m.estado === "Cursada")
+    .reduce((s, m) => s + m.creditos, 0);
+
+  const restantes = total - aprobados;
+
+  alert(
+    `Créditos totales: ${total}\n` +
+    `Créditos aprobados: ${aprobados}\n` +
+    `Créditos restantes: ${restantes}`
+  );
+}
+function ordenarPorNombre() {
+  pensum.sort((a, b) =>
+    a.nombre.localeCompare(b.nombre)
+  );
+  renderizarTabla(pensum);
+}
+function ordenarPorCreditos() {
+  pensum.sort((a, b) => a.creditos - b.creditos);
+  renderizarTabla(pensum);
+}
+function abrirRecomendadas() {
+  document.getElementById("modalRecomendadas").classList.remove("hidden");
+  mostrarRecomendadas();
+}
+
+function cerrarRecomendadas() {
+  document.getElementById("modalRecomendadas").classList.add("hidden");
+}
+
+function mostrarRecomendadas() {
+  const lista = document.getElementById("listaRecomendadas");
+  lista.innerHTML = "";
+
+  const recomendadas = pensum
+    .filter(m => m.estado === "No cursada")
+    .slice(0, 6);
+
+  recomendadas.forEach(m => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <span>${m.nombre}</span>
+      <strong>${m.creditos} créditos</strong>
+    `;
+    lista.appendChild(li);
+  });
+}
+function toggleModoOscuro() {
+  document.body.classList.toggle("dark");
+}
+
+
+const CUATRIMESTRES = {
+  // 1er cuatrimestre
+  "FGC-101": 1,
+  "FGC-102": 1,
+  "FGC-103": 1,
+  "ADE-101": 1,
+
+  // 2do cuatrimestre
+  "FGC-104": 2,
+  "FGC-105": 2,
+  "FGC-106": 2,
+  "CON-101": 2,
+
+  // 3er cuatrimestre
+  "FGC-107": 3,
+  "FGC-108": 3,
+  "MEC-101": 3,
+  "TIC-403": 3,
+
+  // 4to cuatrimestre
+  "FGC-109": 4,
+  "FGC-110": 4,
+  "ECO-101": 4,
+  "MAT-241": 4,
+
+  // 5to cuatrimestre
+  "MAT-242": 5,
+  "DMF-209": 5,
+  "INF-111": 5,
+  "INF-318": 5,
+
+  // 6to cuatrimestre
+  "DMF-210": 6,
+  "MTI-200": 6,
+  "INF-221": 6,
+  "INF-106": 6,
+  "INF-222": 6,
+
+  // 7mo cuatrimestre
+  "MTI-300": 7,
+  "INF-215": 7,
+  "INF-210": 7,
+  "INF-314": 7,
+  "INF-223": 7,
+
+  // 8vo cuatrimestre
+  "RSI-344": 8,
+  "TIC-402": 8,
+  "INF-208": 8,
+  "INF-214": 8,
+  "INF-320": 8,
+
+  // 9no cuatrimestre
+  "ECO-405": 9,
+  "INF-104": 9,
+  "INF-436": 9,
+  "INF-321": 9,
+  "INF-417": 9,
+
+  // 10mo cuatrimestre
+  "ECO-404": 10,
+  "INF-207": 10,
+  "TIC-404": 10,
+  "TIC-440": 10,
+  "INF-418": 10,
+
+  // 11vo cuatrimestre
+  "TIC-411": 11,
+  "INF-209": 11,
+  "TIC-408": 11,
+  "FGC-111": 11,
+  "TIC-406": 11,
+
+  // 12vo cuatrimestre
+  "INF-212": 12,
+  "TIC-409": 12,
+  "TIC-410": 12,
+  "TIC-405": 12,
+  "TIC-550": 12
+}
+
+function obtenerCuatrimestreActual() {
+  const TOTAL_CUATRIMESTRES = 12;
+
+  const totalMaterias = pensum.length;
+
+  const materiasCompletadas = pensum.filter(
+    m => m.estado === "Cursada" || m.estado === "En progreso"
+  ).length;
+
+  const avance = materiasCompletadas / totalMaterias;
+
+  const cuatrimestre = Math.ceil(avance * TOTAL_CUATRIMESTRES);
+
+  return cuatrimestre < 1 ? 1 : cuatrimestre;
+}
+
+function cerrarSesion() {
+  const confirmar = confirm("¿Seguro que quieres salir?");
+
+  if (confirmar) {
+    localStorage.removeItem("usuarioActivo"); // o lo que uses
+    window.location.href = "index.html"; // tu pantalla de inicio
+  }
+}
+function obtenerInfoCuatrimestre() {
+  const materiasActivas = pensum.filter(
+    m => m.estado === "Cursada" || m.estado === "En progreso"
+  ).length;
+
+  const cuatrimestreActual = Math.ceil(materiasActivas / MATERIAS_POR_CUATRIMESTRE);
+
+  const materiasEnEsteCuatrimestre =
+    materiasActivas % MATERIAS_POR_CUATRIMESTRE || MATERIAS_POR_CUATRIMESTRE;
+
+  const faltantes =
+    MATERIAS_POR_CUATRIMESTRE - materiasEnEsteCuatrimestre;
+
+  return {
+    cuatrimestre: cuatrimestreActual,
+    faltantes: faltantes === 0 ? 0 : faltantes
+  };
+}
+function guardarCambios() {
+
+  // Aquí guardas el array o datos principales
+  localStorage.setItem("materias", JSON.stringify(materias));
+
+  alert("Cambios guardados correctamente ✅");
+}
+function mostrarCuatrimestreActual() {
+  const el = document.getElementById("cuatrimestreActual");
+  if (!el) return;
+
+  el.textContent = `📍 Estás en el cuatrimestre ${obtenerCuatrimestreActual()}`;
+}</script>
+  </body>
+</html>
